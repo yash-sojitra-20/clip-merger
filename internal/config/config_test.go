@@ -9,7 +9,7 @@ import (
 
 func TestConfigLoadDefaults(t *testing.T) {
 	// Clear relevant env vars
-	keys := []string{"PORT", "HOST", "APP_ENV", "LOG_LEVEL", "LOG_FORMAT", "SHUTDOWN_TIMEOUT", "SERVICE_NAME", "SERVICE_VERSION"}
+	keys := []string{"PORT", "HOST", "APP_ENV", "LOG_LEVEL", "LOG_FORMAT", "SHUTDOWN_TIMEOUT", "SERVICE_NAME", "SERVICE_VERSION", "FFMPEG_PATH", "FFPROBE_PATH"}
 	for _, k := range keys {
 		orig := os.Getenv(k)
 		_ = os.Unsetenv(k)
@@ -40,6 +40,12 @@ func TestConfigLoadDefaults(t *testing.T) {
 	if cfg.Address() != "0.0.0.0:8080" {
 		t.Errorf("expected address 0.0.0.0:8080, got %s", cfg.Address())
 	}
+	if cfg.FFmpegPath != DefaultFFmpegPath {
+		t.Errorf("expected ffmpeg path %s, got %s", DefaultFFmpegPath, cfg.FFmpegPath)
+	}
+	if cfg.FFprobePath != DefaultFFprobePath {
+		t.Errorf("expected ffprobe path %s, got %s", DefaultFFprobePath, cfg.FFprobePath)
+	}
 }
 
 func TestConfigLoadCustomEnv(t *testing.T) {
@@ -49,6 +55,8 @@ func TestConfigLoadCustomEnv(t *testing.T) {
 	t.Setenv("LOG_LEVEL", "debug")
 	t.Setenv("LOG_FORMAT", "json")
 	t.Setenv("SHUTDOWN_TIMEOUT", "15s")
+	t.Setenv("FFMPEG_PATH", "/usr/local/bin/ffmpeg")
+	t.Setenv("FFPROBE_PATH", "/usr/local/bin/ffprobe")
 
 	cfg, err := Load()
 	if err != nil {
@@ -75,6 +83,12 @@ func TestConfigLoadCustomEnv(t *testing.T) {
 	}
 	if cfg.Address() != "127.0.0.1:9090" {
 		t.Errorf("expected address 127.0.0.1:9090, got %s", cfg.Address())
+	}
+	if cfg.FFmpegPath != "/usr/local/bin/ffmpeg" {
+		t.Errorf("expected ffmpeg path /usr/local/bin/ffmpeg, got %s", cfg.FFmpegPath)
+	}
+	if cfg.FFprobePath != "/usr/local/bin/ffprobe" {
+		t.Errorf("expected ffprobe path /usr/local/bin/ffprobe, got %s", cfg.FFprobePath)
 	}
 }
 

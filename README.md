@@ -49,6 +49,7 @@ clip-merger/
 ## Prerequisites
 
 - **Go 1.22+** (Go 1.26 installed)
+- **FFmpeg & FFprobe** (with `libx264`, `aac`, `libfreetype`, `libfontconfig` / `drawtext` support for video processing)
 - **Make** (optional, for convenience targets)
 
 ---
@@ -73,6 +74,8 @@ Available environment variables:
 | `LOG_LEVEL` | Log level (`debug`, `info`, `warn`, `error`) | `info` |
 | `LOG_FORMAT` | Log format (`text`, `json`) | `text` |
 | `SHUTDOWN_TIMEOUT` | Graceful shutdown timeout | `10s` |
+| `FFMPEG_PATH` | Path to `ffmpeg` binary | `ffmpeg` |
+| `FFPROBE_PATH` | Path to `ffprobe` binary | `ffprobe` |
 
 ### 2. Run the Application
 

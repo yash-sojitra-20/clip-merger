@@ -19,6 +19,8 @@ type Config struct {
 	LogLevel        string
 	LogFormat       string
 	ShutdownTimeout time.Duration
+	FFmpegPath      string
+	FFprobePath     string
 }
 
 // Default values
@@ -31,6 +33,8 @@ const (
 	DefaultLogLevel        = "info"
 	DefaultLogFormat       = "text"
 	DefaultShutdownTimeout = 10 * time.Second
+	DefaultFFmpegPath      = "ffmpeg"
+	DefaultFFprobePath     = "ffprobe"
 )
 
 // Load reads configuration from environment variables and an optional .env file.
@@ -45,6 +49,8 @@ func Load() (*Config, error) {
 		Host:            getEnv("HOST", DefaultHost),
 		LogLevel:        getEnv("LOG_LEVEL", DefaultLogLevel),
 		LogFormat:       getEnv("LOG_FORMAT", DefaultLogFormat),
+		FFmpegPath:      getEnv("FFMPEG_PATH", DefaultFFmpegPath),
+		FFprobePath:     getEnv("FFPROBE_PATH", DefaultFFprobePath),
 	}
 
 	portStr := getEnv("PORT", strconv.Itoa(DefaultPort))
