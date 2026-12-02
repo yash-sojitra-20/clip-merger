@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"time"
@@ -23,6 +24,7 @@ type HealthHandler struct {
 	version     string
 	environment string
 	startTime   time.Time
+	dbCheck     func(ctx context.Context) error
 }
 
 // NewHealthHandler creates a new instance of HealthHandler.
@@ -35,6 +37,11 @@ func NewHealthHandler(serviceName, version, environment string) *HealthHandler {
 	}
 }
 
+// SetDBCheck configures an optional database readiness check function.
+func (h *HealthHandler) SetDBCheck(fn func(ctx context.Context) error) {
+	h.dbCheck = fn
+}
+
 // Health handles requests to /health and /healthz.
 func (h *HealthHandler) Health(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -45,19 +52,32 @@ func (h *HealthHandler) Health(w http.ResponseWriter, r *http.Request) {
 
 	uptime := time.Since(h.startTime).Round(time.Second).String()
 
+	checks := map[string]string{
+		"api": "healthy",
+	}
+	status := "ok"
+	code := http.StatusOK
+	if h.dbCheck != nil {
+		if err := h.dbCheck(r.Context()); err != nil {
+			checks["database"] = "unhealthy"
+			status = "degraded"
+			code = http.StatusServiceUnavailable
+		} else {
+			checks["database"] = "healthy"
+		}
+	}
+
 	resp := HealthResponse{
-		Status:      "ok",
+		Status:      status,
 		Service:     h.serviceName,
 		Version:     h.version,
 		Environment: h.environment,
 		Timestamp:   time.Now().UTC().Format(time.RFC3339),
 		Uptime:      uptime,
-		Checks: map[string]string{
-			"api": "healthy",
-		},
+		Checks:      checks,
 	}
 
-	writeJSON(w, http.StatusOK, resp)
+	writeJSON(w, code, resp)
 }
 
 // Liveness handles kubernetes/container liveness probe at /livez.
@@ -80,6 +100,16 @@ func (h *HealthHandler) Readiness(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Allow", "GET, HEAD")
 		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
 		return
+	}
+
+	if h.dbCheck != nil {
+		if err := h.dbCheck(r.Context()); err != nil {
+			writeJSON(w, http.StatusServiceUnavailable, map[string]string{
+				"status":   "not_ready",
+				"database": "unhealthy",
+			})
+			return
+		}
 	}
 
 	resp := map[string]string{

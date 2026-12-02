@@ -1,4 +1,4 @@
-.PHONY: all build run test test-v clean tidy lint check-deps
+.PHONY: all build run test test-v test-db clean tidy lint check-deps db-up db-down migrate-up migrate-down migrate-status db-reset
 
 APP_NAME = clip-merger
 GO ?= /usr/local/go/bin/go
@@ -27,6 +27,27 @@ test:
 
 test-v:
 	$(GO) test -v -race ./...
+
+test-db:
+	$(GO) test -v -race ./internal/db/... ./internal/store/postgres/...
+
+db-up:
+	docker compose up -d postgres
+
+db-down:
+	docker compose down
+
+migrate-up:
+	$(GO) run ./cmd/migrate up
+
+migrate-down:
+	$(GO) run ./cmd/migrate down 1
+
+migrate-status:
+	$(GO) run ./cmd/migrate status
+
+db-reset:
+	$(GO) run ./cmd/migrate reset
 
 tidy:
 	$(GO) mod tidy

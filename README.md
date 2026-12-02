@@ -49,6 +49,7 @@ clip-merger/
 ## Prerequisites
 
 - **Go 1.22+** (Go 1.26 installed)
+- **PostgreSQL 16+** (or Docker + Docker Compose for local containerized Postgres)
 - **FFmpeg & FFprobe** (with `libx264`, `aac`, `libfreetype`, `libfontconfig` / `drawtext` support for video processing)
 - **Make** (optional, for convenience targets)
 
@@ -76,8 +77,22 @@ Available environment variables:
 | `SHUTDOWN_TIMEOUT` | Graceful shutdown timeout | `10s` |
 | `FFMPEG_PATH` | Path to `ffmpeg` binary | `ffmpeg` |
 | `FFPROBE_PATH` | Path to `ffprobe` binary | `ffprobe` |
+| `DATABASE_URL` | PostgreSQL connection string | `""` |
+| `DB_MAX_CONNS` | Max PostgreSQL pool connections | `10` |
+| `DB_MIN_CONNS` | Min PostgreSQL pool connections | `2` |
+| `DB_CONNECT_TIMEOUT` | PostgreSQL connect/ping timeout | `5s` |
 
-### 2. Run the Application
+### 2. Database Setup & Migrations
+
+Start PostgreSQL (via Docker Compose) and apply SQL migrations:
+
+```bash
+make db-up
+DATABASE_URL=postgres://clip_merger:clip_merger@localhost:5433/clip_merger?sslmode=disable make migrate-up
+make migrate-status
+```
+
+### 3. Run the Application
 
 Using `make`:
 ```bash
@@ -94,7 +109,7 @@ CLI flags can also override settings:
 go run ./cmd/clip-merger -port 9090 -log-format json -env production
 ```
 
-### 3. Build
+### 4. Build
 
 ```bash
 make build
@@ -102,12 +117,14 @@ make build
 ./bin/clip-merger
 ```
 
-### 4. Run Tests
+### 5. Run Tests
 
 ```bash
 make test
 # or verbose with race detector:
 make test-v
+# or live PostgreSQL integration tests:
+TEST_DATABASE_URL=postgres://clip_merger:clip_merger@localhost:5433/clip_merger?sslmode=disable make test-db
 ```
 
 ---
