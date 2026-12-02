@@ -18,23 +18,30 @@ type Config struct {
 	Port            int
 	LogLevel        string
 	LogFormat       string
-	ShutdownTimeout time.Duration
-	FFmpegPath      string
-	FFprobePath     string
+	ShutdownTimeout  time.Duration
+	FFmpegPath       string
+	FFprobePath      string
+	DatabaseURL      string
+	DBMaxConns       int32
+	DBMinConns       int32
+	DBConnectTimeout time.Duration
 }
 
 // Default values
 const (
-	DefaultServiceName     = "clip-merger"
-	DefaultServiceVersion = "0.1.0"
-	DefaultAppEnv          = "development"
-	DefaultHost            = "0.0.0.0"
-	DefaultPort            = 8080
-	DefaultLogLevel        = "info"
-	DefaultLogFormat       = "text"
-	DefaultShutdownTimeout = 10 * time.Second
-	DefaultFFmpegPath      = "ffmpeg"
-	DefaultFFprobePath     = "ffprobe"
+	DefaultServiceName      = "clip-merger"
+	DefaultServiceVersion   = "0.1.0"
+	DefaultAppEnv           = "development"
+	DefaultHost             = "0.0.0.0"
+	DefaultPort             = 8080
+	DefaultLogLevel         = "info"
+	DefaultLogFormat        = "text"
+	DefaultShutdownTimeout  = 10 * time.Second
+	DefaultFFmpegPath       = "ffmpeg"
+	DefaultFFprobePath      = "ffprobe"
+	DefaultDBMaxConns       = 10
+	DefaultDBMinConns       = 2
+	DefaultDBConnectTimeout = 5 * time.Second
 )
 
 // Load reads configuration from environment variables and an optional .env file.
@@ -51,6 +58,7 @@ func Load() (*Config, error) {
 		LogFormat:       getEnv("LOG_FORMAT", DefaultLogFormat),
 		FFmpegPath:      getEnv("FFMPEG_PATH", DefaultFFmpegPath),
 		FFprobePath:     getEnv("FFPROBE_PATH", DefaultFFprobePath),
+		DatabaseURL:     getEnv("DATABASE_URL", ""),
 	}
 
 	portStr := getEnv("PORT", strconv.Itoa(DefaultPort))
@@ -66,6 +74,27 @@ func Load() (*Config, error) {
 		return nil, fmt.Errorf("invalid SHUTDOWN_TIMEOUT value %q: %w", timeoutStr, err)
 	}
 	cfg.ShutdownTimeout = timeout
+
+	maxConnsStr := getEnv("DB_MAX_CONNS", strconv.Itoa(DefaultDBMaxConns))
+	maxConns, err := strconv.ParseInt(maxConnsStr, 10, 32)
+	if err != nil || maxConns <= 0 {
+		return nil, fmt.Errorf("invalid DB_MAX_CONNS value %q: must be a positive integer", maxConnsStr)
+	}
+	cfg.DBMaxConns = int32(maxConns)
+
+	minConnsStr := getEnv("DB_MIN_CONNS", strconv.Itoa(DefaultDBMinConns))
+	minConns, err := strconv.ParseInt(minConnsStr, 10, 32)
+	if err != nil || minConns < 0 || int32(minConns) > cfg.DBMaxConns {
+		return nil, fmt.Errorf("invalid DB_MIN_CONNS value %q: must be between 0 and DB_MAX_CONNS (%d)", minConnsStr, cfg.DBMaxConns)
+	}
+	cfg.DBMinConns = int32(minConns)
+
+	dbTimeoutStr := getEnv("DB_CONNECT_TIMEOUT", DefaultDBConnectTimeout.String())
+	dbTimeout, err := time.ParseDuration(dbTimeoutStr)
+	if err != nil || dbTimeout <= 0 {
+		return nil, fmt.Errorf("invalid DB_CONNECT_TIMEOUT value %q: must be a positive duration", dbTimeoutStr)
+	}
+	cfg.DBConnectTimeout = dbTimeout
 
 	return cfg, nil
 }

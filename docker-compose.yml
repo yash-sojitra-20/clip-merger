@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: clip-merger-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-clip_merger}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-clip_merger}
+      POSTGRES_DB: ${POSTGRES_DB:-clip_merger}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - clip_merger_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-clip_merger} -d ${POSTGRES_DB:-clip_merger}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  clip_merger_pgdata:

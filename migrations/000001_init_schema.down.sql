@@ -1,0 +1,8 @@
+DROP TABLE IF EXISTS job_events;
+DROP TABLE IF EXISTS publish_records;
+DROP TABLE IF EXISTS text_overlays;
+DROP TABLE IF EXISTS job_clips;
+DROP TABLE IF EXISTS merge_jobs;
+DROP TABLE IF EXISTS clips;
+DROP TABLE IF EXISTS users;
+DROP FUNCTION IF EXISTS set_updated_at();

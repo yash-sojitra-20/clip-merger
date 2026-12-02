@@ -9,7 +9,7 @@ import (
 
 func TestConfigLoadDefaults(t *testing.T) {
 	// Clear relevant env vars
-	keys := []string{"PORT", "HOST", "APP_ENV", "LOG_LEVEL", "LOG_FORMAT", "SHUTDOWN_TIMEOUT", "SERVICE_NAME", "SERVICE_VERSION", "FFMPEG_PATH", "FFPROBE_PATH"}
+	keys := []string{"PORT", "HOST", "APP_ENV", "LOG_LEVEL", "LOG_FORMAT", "SHUTDOWN_TIMEOUT", "SERVICE_NAME", "SERVICE_VERSION", "FFMPEG_PATH", "FFPROBE_PATH", "DATABASE_URL", "DB_MAX_CONNS", "DB_MIN_CONNS", "DB_CONNECT_TIMEOUT"}
 	for _, k := range keys {
 		orig := os.Getenv(k)
 		_ = os.Unsetenv(k)
@@ -46,6 +46,15 @@ func TestConfigLoadDefaults(t *testing.T) {
 	if cfg.FFprobePath != DefaultFFprobePath {
 		t.Errorf("expected ffprobe path %s, got %s", DefaultFFprobePath, cfg.FFprobePath)
 	}
+	if cfg.DBMaxConns != DefaultDBMaxConns {
+		t.Errorf("expected db max conns %d, got %d", DefaultDBMaxConns, cfg.DBMaxConns)
+	}
+	if cfg.DBMinConns != DefaultDBMinConns {
+		t.Errorf("expected db min conns %d, got %d", DefaultDBMinConns, cfg.DBMinConns)
+	}
+	if cfg.DBConnectTimeout != DefaultDBConnectTimeout {
+		t.Errorf("expected db connect timeout %v, got %v", DefaultDBConnectTimeout, cfg.DBConnectTimeout)
+	}
 }
 
 func TestConfigLoadCustomEnv(t *testing.T) {
@@ -57,6 +66,10 @@ func TestConfigLoadCustomEnv(t *testing.T) {
 	t.Setenv("SHUTDOWN_TIMEOUT", "15s")
 	t.Setenv("FFMPEG_PATH", "/usr/local/bin/ffmpeg")
 	t.Setenv("FFPROBE_PATH", "/usr/local/bin/ffprobe")
+	t.Setenv("DATABASE_URL", "postgres://user:pass@localhost:5433/clip_merger?sslmode=disable")
+	t.Setenv("DB_MAX_CONNS", "25")
+	t.Setenv("DB_MIN_CONNS", "5")
+	t.Setenv("DB_CONNECT_TIMEOUT", "10s")
 
 	cfg, err := Load()
 	if err != nil {
@@ -89,6 +102,18 @@ func TestConfigLoadCustomEnv(t *testing.T) {
 	}
 	if cfg.FFprobePath != "/usr/local/bin/ffprobe" {
 		t.Errorf("expected ffprobe path /usr/local/bin/ffprobe, got %s", cfg.FFprobePath)
+	}
+	if cfg.DatabaseURL != "postgres://user:pass@localhost:5433/clip_merger?sslmode=disable" {
+		t.Errorf("unexpected database URL: %s", cfg.DatabaseURL)
+	}
+	if cfg.DBMaxConns != 25 {
+		t.Errorf("expected db max conns 25, got %d", cfg.DBMaxConns)
+	}
+	if cfg.DBMinConns != 5 {
+		t.Errorf("expected db min conns 5, got %d", cfg.DBMinConns)
+	}
+	if cfg.DBConnectTimeout != 10*time.Second {
+		t.Errorf("expected db connect timeout 10s, got %v", cfg.DBConnectTimeout)
 	}
 }
 

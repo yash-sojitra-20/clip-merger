@@ -11,6 +11,7 @@ import (
 
 	"github.com/yash-sojitra-20/clip-merger/internal/api"
 	"github.com/yash-sojitra-20/clip-merger/internal/config"
+	"github.com/yash-sojitra-20/clip-merger/internal/db"
 	"github.com/yash-sojitra-20/clip-merger/internal/observability"
 )
 
@@ -61,7 +62,24 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	server := api.NewServer(cfg, logger)
+	var serverOpts []api.ServerOption
+	if cfg.DatabaseURL != "" {
+		pool, err := db.NewPool(ctx, db.PoolConfig{
+			DatabaseURL:    cfg.DatabaseURL,
+			MaxConns:       cfg.DBMaxConns,
+			MinConns:       cfg.DBMinConns,
+			ConnectTimeout: cfg.DBConnectTimeout,
+		})
+		if err != nil {
+			logger.Error("Failed to connect to database", observability.ErrorAttr(err))
+			os.Exit(1)
+		}
+		defer pool.Close()
+		logger.Info("Connected to PostgreSQL database")
+		serverOpts = append(serverOpts, api.WithDBCheck(db.HealthCheck(pool)))
+	}
+
+	server := api.NewServer(cfg, logger, serverOpts...)
 
 	if err := server.Start(ctx); err != nil {
 		logger.Error("Server stopped with error", observability.ErrorAttr(err))
